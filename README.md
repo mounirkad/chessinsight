@@ -1,34 +1,34 @@
-# ChessInsight — Documentation complète
+# ChessInsight — Complete Project Documentation
 
-Plateforme de revue de parties d'échecs assistée par IA. Importez un PGN, laissez Stockfish analyser chaque coup, et obtenez la précision, les classifications, la courbe d'évaluation et un rapport personnalisé — avec un échiquier interactif.
+AI-powered chess game review platform. Import a PGN, let Stockfish analyze every move, and get accuracy scores, move classifications, an evaluation graph and a personalized game report — with an interactive chessboard.
 
 ---
 
-## Table des matières
+## Table of Contents
 
-1. [Vue d'ensemble](#vue-densemble)
+1. [Overview](#overview)
 2. [Architecture](#architecture)
-3. [Stack technique](#stack-technique)
-4. [Structure du projet](#structure-du-projet)
-5. [Installation](#installation)
+3. [Tech Stack](#tech-stack)
+4. [Project Structure](#project-structure)
+5. [Setup](#setup)
 6. [Backend](#backend)
 7. [Frontend](#frontend)
-8. [Schéma de base de données](#schéma-de-base-de-données)
-9. [Référence API](#référence-api)
-10. [Fonctionnalités](#fonctionnalités)
-11. [Système de classification](#système-de-classification)
-12. [Formule de précision](#formule-de-précision)
-13. [Développement](#développement)
-14. [Dépannage](#dépannage)
-15. [Licence](#licence)
+8. [Database Schema](#database-schema)
+9. [API Reference](#api-reference)
+10. [Features](#features)
+11. [Classification System](#classification-system)
+12. [Accuracy Formula](#accuracy-formula)
+13. [Development](#development)
+14. [Troubleshooting](#troubleshooting)
+15. [License](#license)
 
 ---
 
-## Vue d'ensemble
+## Overview
 
-ChessInsight prend une partie au format PGN, la parse avec `chess.js`, stocke les coups dans PostgreSQL, puis analyse chaque position avec Stockfish. Chaque coup est classé (brilliant / great / best / excellent / good / book / inaccuracy / mistake / blunder / missed_win), et la plateforme calcule la précision par joueur, la performance par phase et un rapport personnalisé.
+ChessInsight takes a chess game in PGN format, parses it with `chess.js`, stores the moves in PostgreSQL, and analyzes every position with Stockfish. Each move is classified (brilliant / great / best / excellent / good / book / inaccuracy / mistake / blunder / missed_win), and the platform computes per-player accuracy, phase performance, and a personalized report.
 
-L'interface propose un échiquier interactif (chessground), une liste de coups colorée, un graphique d'évaluation (Recharts) et un tableau de bord complet de revue de partie.
+The UI shows an interactive board (chessground), a color-coded move list, an evaluation graph (Recharts), and a full game review dashboard.
 
 ---
 
@@ -37,46 +37,46 @@ L'interface propose un échiquier interactif (chessground), une liste de coups c
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │ React + TypeScript + Tailwind + shadcn/ui                    │
-│ ├─ ImportGamePanel (coller / uploader un PGN, aperçu live)   │
-│ ├─ ChessBoard (chessground + badge + flèches)                │
-│ ├─ MoveList (SAN coloré, cliquable)                          │
-│ ├─ EvalBar (barre d'évaluation verticale)                    │
-│ ├─ EvalGraph (graphique Recharts)                            │
-│ └─ GameReviewDashboard (précision, classifications, rapport) │
+│ ├─ ImportGamePanel (paste / upload PGN, live preview)        │
+│ ├─ ChessBoard (chessground + badge + arrows)                 │
+│ ├─ MoveList (color-coded SAN, clickable)                     │
+│ ├─ EvalBar (vertical evaluation bar)                         │
+│ ├─ EvalGraph (Recharts area chart)                           │
+│ └─ GameReviewDashboard (accuracy, classifications, report)   │
 └───────────────┬──────────────────────────────────────────────┘
-                │ REST (fetch → proxy Vite /api → :3000)
+                │ REST (fetch → Vite proxy /api → :3000)
 ┌───────────────▼──────────────────────────────────────────────┐
 │ Node.js + Express + TypeScript                               │
-│ ├─ PgnParser (chess.js, source de vérité)                    │
-│ ├─ PgnImportService (persistance partie + coups)             │
-│ ├─ OpeningDetection (ECO, plus long préfixe)                 │
-│ ├─ StockfishEngine (wrapper UCI, spawn du binaire)           │
-│ ├─ StockfishAnalysis (évaluation, point de vue des blancs)   │
-│ ├─ MoveClassification (seuils de cpLoss)                     │
-│ ├─ GameAccuracy (probabilité de gain Lichess + précision)    │
-│ ├─ GameReview (forces, faiblesses, moments clés)             │
-│ └─ AnalysisOrchestrator (analyse en arrière-plan, progrès)   │
+│ ├─ PgnParser (chess.js, authoritative)                       │
+│ ├─ PgnImportService (persist game + moves)                   │
+│ ├─ OpeningDetection (longest-prefix ECO matching)            │
+│ ├─ StockfishEngine (UCI wrapper, spawns the binary)          │
+│ ├─ StockfishAnalysis (position eval, white perspective)      │
+│ ├─ MoveClassification (cpLoss thresholds)                    │
+│ ├─ GameAccuracy (Lichess win-prob + accuracy formula)        │
+│ ├─ GameReview (strengths, weaknesses, key moments)           │
+│ └─ AnalysisOrchestrator (background analysis, progress)      │
 └───────────────┬──────────────────────────────────────────────┘
                 │
-     PostgreSQL (Prisma) + binaire Stockfish (UCI)
+     PostgreSQL (Prisma) + Stockfish binary (UCI)
 ```
 
 ---
 
-## Stack technique
+## Tech Stack
 
-| Couche | Technologie |
+| Layer | Technology |
 |---|---|
-| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, shadcn/ui (Base UI, preset Nova), chessground 9, Recharts 3, chess.js 1.4 |
+| Frontend | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, shadcn/ui (Base UI, Nova preset), chessground 9, Recharts 3, chess.js 1.4 |
 | Backend | Node.js 24, Express 5, TypeScript 5.9, Prisma 7 + `@prisma/adapter-pg`, Zod, Pino, Helmet, CORS |
-| Base de données | PostgreSQL 16 (port 5432) |
-| Moteur | Stockfish 19 (binaire UCI) |
-| Auth | Non implémentée (JWT prévu) |
-| File d'attente | Non implémentée (BullMQ prévu) |
+| Database | PostgreSQL 16 (port 5432) |
+| Engine | Stockfish 19 (UCI binary) |
+| Auth | Not yet implemented (JWT planned) |
+| Queue | Not yet implemented (BullMQ planned) |
 
 ---
 
-## Structure du projet
+## Project Structure
 
 ```text
 chessinsight/
@@ -85,36 +85,36 @@ chessinsight/
 │
 ├── backend/
 │   ├── bin/
-│   │   └── stockfish.exe              # Binaire Stockfish (non commité)
+│   │   └── stockfish.exe              # Stockfish binary (not committed)
 │   ├── prisma/
-│   │   ├── schema.prisma              # 6 modèles
+│   │   ├── schema.prisma              # 6 models
 │   │   └── migrations/
 │   ├── src/
-│   │   ├── index.ts                   # Point d'entrée serveur
-│   │   ├── app.ts                     # App Express (routes + middlewares)
+│   │   ├── index.ts                   # Server entry point
+│   │   ├── app.ts                     # Express app (routes + middlewares)
 │   │   ├── config/
-│   │   │   └── env.ts                 # Variables d'env validées par Zod
+│   │   │   └── env.ts                 # Zod-validated env
 │   │   ├── lib/
-│   │   │   ├── prisma.ts              # PrismaClient + adapter pg
+│   │   │   ├── prisma.ts              # PrismaClient + pg adapter
 │   │   │   └── logger.ts              # Pino
 │   │   ├── data/
-│   │   │   └── openings.ts            # ~55 ouvertures ECO
+│   │   │   └── openings.ts            # ~55 ECO openings
 │   │   ├── exceptions/
 │   │   │   └── InvalidPgnError.ts
 │   │   ├── middleware/
-│   │   │   ├── validate.ts            # Validation Zod du body
-│   │   │   └── error.ts               # Gestionnaire d'erreurs global
+│   │   │   ├── validate.ts            # Zod body validation
+│   │   │   └── error.ts               # Global error handler
 │   │   ├── schemas/
 │   │   │   └── import.ts              # ImportGameSchema
 │   │   ├── services/
 │   │   │   ├── pgn/
 │   │   │   │   ├── parser.ts          # chess.js → ParsedPgn
-│   │   │   │   └── importService.ts   # Persistance partie + coups
+│   │   │   │   └── importService.ts   # Persist game + moves
 │   │   │   ├── opening/
 │   │   │   │   └── OpeningDetectionService.ts
 │   │   │   ├── stockfish/
-│   │   │   │   ├── StockfishEngine.ts            # Wrapper UCI
-│   │   │   │   └── StockfishAnalysisService.ts   # Analyse des positions
+│   │   │   │   ├── StockfishEngine.ts            # UCI wrapper
+│   │   │   │   └── StockfishAnalysisService.ts   # Analyze positions
 │   │   │   ├── classification/
 │   │   │   │   └── MoveClassificationService.ts
 │   │   │   ├── accuracy/
@@ -133,24 +133,24 @@ chessinsight/
 │   │   │   ├── analysis.ts
 │   │   │   └── review.ts
 │   │   └── scripts/
-│   │       └── testEngine.ts          # Test autonome de Stockfish
+│   │       └── testEngine.ts          # Standalone Stockfish test
 │   ├── .env.example
 │   ├── package.json
 │   └── tsconfig.json
 │
 └── frontend/
     ├── index.html
-    ├── vite.config.ts                 # Proxy /api → :3000, alias @
+    ├── vite.config.ts                 # /api proxy → :3000, @ alias
     ├── tsconfig.json
     ├── tsconfig.app.json
-    ├── components.json                # Config shadcn/ui
+    ├── components.json                # shadcn/ui config
     ├── package.json
     └── src/
         ├── main.tsx
-        ├── App.tsx                    # Vues : history / import / viewer
-        ├── index.css                  # Tailwind + tokens custom
+        ├── App.tsx                    # Views: history / import / viewer
+        ├── index.css                  # Tailwind + custom tokens
         ├── lib/
-        │   ├── utils.ts               # Helper cn (shadcn)
+        │   ├── utils.ts               # cn helper (shadcn)
         │   ├── api/
         │   │   ├── games.ts           # importGame
         │   │   ├── analysis.ts        # startAnalysis, getAnalysis
@@ -162,11 +162,11 @@ chessinsight/
             ├── import/
             │   └── ImportGamePanel.tsx
             ├── board/
-            │   ├── ChessBoard.tsx     # Wrapper chessground
-            │   ├── MoveList.tsx       # SAN coloré
+            │   ├── ChessBoard.tsx     # chessground wrapper
+            │   ├── MoveList.tsx       # Colored SAN
             │   ├── EvalBar.tsx
             │   ├── ClassificationBadge.tsx
-            │   └── GameViewer.tsx     # Orchestrateur
+            │   └── GameViewer.tsx     # Orchestrator
             └── review/
                 ├── AccuracyCard.tsx
                 ├── ClassificationCounts.tsx
@@ -176,17 +176,17 @@ chessinsight/
 
 ---
 
-## Installation
+## Setup
 
-### Prérequis
+### Prerequisites
 
-- Node.js 20+ (testé sur 24)
+- Node.js 20+ (tested on 24)
 - PostgreSQL 16 (port 5432)
-- Binaire Stockfish (https://stockfishchess.org/download/)
+- Stockfish binary (https://stockfishchess.org/download/)
 
 ### 1. PostgreSQL
 
-Créer la base de données :
+Create the database:
 
 ```sql
 CREATE DATABASE chessinsight;
@@ -198,24 +198,24 @@ CREATE DATABASE chessinsight;
 cd backend
 npm install
 cp .env.example .env
-# éditer .env → renseigner DATABASE_URL avec votre mot de passe postgres
+# edit .env → set DATABASE_URL with your postgres password
 npx prisma migrate dev
 npm run dev            # → http://localhost:3000
 ```
 
 ### 3. Stockfish
 
-Téléchargez le binaire Windows sur https://stockfishchess.org/download/ et placez-le ici :
+Download the Windows binary from https://stockfishchess.org/download/ and place it at:
 
 ```text
 backend/bin/stockfish.exe
 ```
 
-Vérification :
+Verify:
 
 ```powershell
 .\bin\stockfish.exe
-# doit afficher "Stockfish 19 by the Stockfish developers..."
+# should print "Stockfish 19 by the Stockfish developers..."
 ```
 
 ### 4. Frontend
@@ -226,18 +226,18 @@ npm install
 npm run dev            # → http://localhost:5173
 ```
 
-Ouvrez http://localhost:5173.
+Open http://localhost:5173.
 
 ---
 
 ## Backend
 
-### Variables d'environnement (`backend/.env`)
+### Environment variables (`backend/.env`)
 
 ```env
 NODE_ENV=development
 PORT=3000
-DATABASE_URL="postgresql://postgres:VOTRE_MOT_DE_PASSE@localhost:5432/chessinsight?schema=public"
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/chessinsight?schema=public"
 LOG_LEVEL=info
 CORS_ORIGIN=http://localhost:5173
 STOCKFISH_PATH=./bin/stockfish.exe
@@ -246,7 +246,7 @@ STOCKFISH_DEPTH=16
 
 ### Scripts (`backend/package.json`)
 
-| Script | Commande |
+| Script | Command |
 |---|---|
 | `dev` | `tsx watch src/index.ts` |
 | `build` | `tsc -p tsconfig.json` |
@@ -256,9 +256,9 @@ STOCKFISH_DEPTH=16
 | `prisma:studio` | `prisma studio` |
 | `typecheck` | `tsc --noEmit` |
 
-### Moteur
+### Engine
 
-`StockfishEngine` lance le binaire et dialogue en UCI :
+`StockfishEngine` spawns the binary and speaks UCI:
 
 1. `uci` → `uciok`
 2. `isready` → `readyok`
@@ -266,31 +266,31 @@ STOCKFISH_DEPTH=16
 4. `setoption name MultiPV value N`
 5. `position fen <FEN>`
 6. `go depth <D>`
-7. Parse les lignes `info ... score cp|mate ... pv ...`
-8. Résout sur `bestmove`
+7. Parses `info ... score cp|mate ... pv ...` lines
+8. Resolves on `bestmove`
 
-`analyze()` retourne :
+`analyze()` returns:
 
 ```ts
 { cp: number | null, mateIn: number | null, bestMove: string, pv: string[], depth: number }
 ```
 
-### Normalisation de la perspective
+### Perspective normalization
 
-Stockfish renvoie l'évaluation du point de vue du camp qui joue. `StockfishAnalysisService` multiplie par +1 si les blancs jouent, -1 si les noirs jouent : tous les `evalBeforeCp` / `evalAfterCp` sont donc du point de vue des blancs.
+Stockfish returns evaluations from the side to move. `StockfishAnalysisService` multiplies by +1 if White is to move and -1 if Black is to move, so all `evalBeforeCp` / `evalAfterCp` values are from White's perspective.
 
 ### cpLoss
 
-Pour chaque coup :
+For each move:
 
-- Blancs au trait : `cpLoss = max(0, evalBeforeCp - evalAfterCp)`
-- Noirs au trait : `cpLoss = max(0, evalAfterCp - evalBeforeCp)`
+- White to move: `cpLoss = max(0, evalBeforeCp - evalAfterCp)`
+- Black to move: `cpLoss = max(0, evalAfterCp - evalBeforeCp)`
 
 ---
 
 ## Frontend
 
-### Config Vite (`frontend/vite.config.ts`)
+### Vite config (`frontend/vite.config.ts`)
 
 - Alias `@` → `./src`
 - Proxy `/api` → `http://localhost:3000`
@@ -317,19 +317,19 @@ Pour chaque coup :
 }
 ```
 
-### Vues (`App.tsx`)
+### Views (`App.tsx`)
 
-État `view : 'history' | 'import' | 'viewer'` + `viewer : { pgn, gameId } | null`.
+State: `view: 'history' | 'import' | 'viewer'` + `viewer: { pgn, gameId } | null`.
 
-- `history` → `GameHistoryList` (pas encore implémenté)
+- `history` → `GameHistoryList` (not yet implemented)
 - `import` → `ImportGamePanel`
 - `viewer` → `GameViewer`
 
-### Échiquier (`ChessBoard.tsx`)
+### Board (`ChessBoard.tsx`)
 
-- Utilise chessground (CSS importé depuis `chessground/assets/`)
-- Props : `fen`, `orientation`, `lastMove`, `check`, `viewOnly`, `shapes`
-- `shapes` → `drawable.autoShapes` pour les flèches (meilleur coup = bleu, coup joué = vert/jaune/orange/rouge)
+- Uses chessground (CSS imported from `chessground/assets/`)
+- Props: `fen`, `orientation`, `lastMove`, `check`, `viewOnly`, `shapes`
+- `shapes` → `drawable.autoShapes` for arrows (best move = blue, played move = green/yellow/orange/red)
 
 ### Replay (`lib/chess/replay.ts`)
 
@@ -337,60 +337,60 @@ Pour chaque coup :
 getPositionAtPly(sanMoves: string[], ply: number): ReplayState
 ```
 
-Rejoue les coups SAN avec chess.js et retourne `{ fen, lastMove, turn, check, checkmate }`.
+Replays the SAN moves with chess.js and returns `{ fen, lastMove, turn, check, checkmate }`.
 
 ### MoveList
 
-- Regroupe les coups par paires [blanc, noir]
-- Applique `CLASS_COLORS` + `CLASS_SYMBOLS` quand `analysisByPly` contient le ply
-- Ply actif → `bg-emerald-500/20`
+- Pairs moves as [white, black]
+- Applies `CLASS_COLORS` + `CLASS_SYMBOLS` when `analysisByPly` has the ply
+- Active ply → `bg-emerald-500/20`
 
 ### EvalGraph
 
-`AreaChart` Recharts :
+Recharts `AreaChart`:
 
-- Axe X = ply
-- Axe Y = évaluation en cp (borné à -1000..1000)
-- Dégradé : vert au-dessus de 0, rouge en dessous
-- Clic sur un point → `onSelectPly(ply)`
+- X axis = ply
+- Y axis = eval in cp (clamped to -1000..1000)
+- Fill gradient: green above 0, red below 0
+- Click on a point → `onSelectPly(ply)`
 
-### Badge + flèches
+### Badge + arrows
 
-`ClassificationBadge` s'affiche en haut à gauche de l'échiquier :
+`ClassificationBadge` overlays the top-left of the board:
 
 ```text
 [?? Blunder]  [Bc5]  [-7.18 −13.19]
 ```
 
-Flèches via `drawable.autoShapes` de chessground :
+Arrows via chessground `drawable.autoShapes`:
 
-- Bleu : `best_move_uci` (recommandation Stockfish)
-- Couleur : `uci` (coup joué) — vert/jaune/orange/rouge selon la classification
+- Blue: `best_move_uci` (Stockfish recommendation)
+- Colored: `uci` (played move) — green/yellow/orange/red depending on classification
 
 ---
 
-## Schéma de base de données
+## Database Schema
 
 6 tables (Prisma).
 
 ### `users`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK, autoincrement |
 | email | String | unique |
 | name | String? | |
 | created_at / updated_at | DateTime | |
 
-(Auth + `passwordHash` prévus — pas encore dans le schéma.)
+(Auth + `passwordHash` are planned — not yet in the schema.)
 
 ### `chess_games`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK |
 | user_id | Int? | FK users (nullable) |
-| pgn | Text | PGN brut |
+| pgn | Text | Raw PGN |
 | white_player / black_player | String | |
 | white_elo / black_elo | Int? | |
 | result | String(7) | `1-0` / `0-1` / `1/2-1/2` / `*` |
@@ -408,31 +408,31 @@ Flèches via `drawable.autoShapes` de chessground :
 
 ### `chess_moves`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK |
 | chess_game_id | Int | FK chess_games (cascade) |
-| ply | Int | Index de demi-coup, base 1 |
-| move_number | Int | Numéro de coup complet |
+| ply | Int | 1-based half-move index |
+| move_number | Int | Full move number |
 | color | String(1) | `w` / `b` |
 | san / uci | String | |
 | fen_before / fen_after | String(100) | |
 | is_capture / is_check / is_checkmate / is_castling / is_promotion / is_en_passant | Boolean | |
-| clock_ms | Int? | Depuis les commentaires `[%clk ...]` |
+| clock_ms | Int? | From `[%clk ...]` comments |
 
-Unique : `(chess_game_id, ply)`
+Unique: `(chess_game_id, ply)`
 
 ### `move_analyses`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK |
 | chess_game_id / chess_move_id | Int | FK (unique) |
 | depth / multipv | Int | |
-| eval_before_cp / eval_after_cp / cp_loss | Int? | Point de vue des blancs |
-| win_prob_before / win_prob_after | Float? | Disponible, pas encore calculé |
+| eval_before_cp / eval_after_cp / cp_loss | Int? | White perspective |
+| win_prob_before / win_prob_after | Float? | Available, not yet computed |
 | best_move_uci / best_move_san | String? | |
-| best_line | Json? | Tableau de coups UCI |
+| best_line | Json? | Array of UCI moves |
 | classification | String(16)? | |
 | tactical_context | Json? | |
 | explanation | Text? | |
@@ -440,19 +440,19 @@ Unique : `(chess_game_id, ply)`
 
 ### `game_reviews`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK |
 | chess_game_id | Int | FK (unique) |
 | white_accuracy / black_accuracy | Float | |
 | classification_counts | Json | `{ white: {...}, black: {...} }` |
-| phase_performance | Json | Tableau de `{ phase, fromPly, toPly, whiteAccuracy, blackAccuracy }` |
+| phase_performance | Json | Array of `{ phase, fromPly, toPly, whiteAccuracy, blackAccuracy }` |
 | report | Json | `PersonalizedReport` |
 | engine_depth | Int | |
 
 ### `player_statistics`
 
-| Colonne | Type | Notes |
+| Column | Type | Notes |
 |---|---|---|
 | id | Int | PK |
 | user_id | Int | FK (unique) |
@@ -462,21 +462,21 @@ Unique : `(chess_game_id, ply)`
 | recurring_mistakes | Json? | |
 | accuracy_history | Json? | |
 
-(Pas encore alimentée — prévue avec l'Auth.)
+(Not yet populated — planned with Auth.)
 
 ---
 
-## Référence API
+## API Reference
 
-Base : `http://localhost:3000/api`
+Base: `http://localhost:3000/api`
 
-### Parties
+### Games
 
 #### `POST /games/import`
 
-Importe un PGN.
+Import a PGN.
 
-Body :
+Body:
 
 ```json
 {
@@ -485,7 +485,7 @@ Body :
 }
 ```
 
-Réponse `201` :
+Response `201`:
 
 ```json
 {
@@ -506,31 +506,31 @@ Réponse `201` :
 
 #### `GET /games`
 
-Liste toutes les parties (pas encore implémenté dans cette version).
+List all games (not yet implemented in this version).
 
 #### `GET /games/:id`
 
-Retourne une partie avec son PGN (pas encore implémenté).
+Get a single game with its PGN (not yet implemented).
 
-### Analyse
+### Analysis
 
 #### `POST /games/:id/analyze`
 
-Lance l'analyse Stockfish en arrière-plan (`setImmediate`).
+Start Stockfish analysis in the background (`setImmediate`).
 
-Réponse `202` :
+Response `202`:
 
 ```json
 { "message": "Analysis started", "gameId": 17 }
 ```
 
-Réponse `409` si une analyse est déjà en cours.
+Response `409` if the game is already being analyzed.
 
 #### `GET /games/:id/analysis`
 
-Retourne le statut de l'analyse et les résultats par coup.
+Get the analysis status and per-move results.
 
-Réponse `200` :
+Response `200`:
 
 ```json
 {
@@ -557,13 +557,13 @@ Réponse `200` :
 }
 ```
 
-### Revue
+### Review
 
 #### `GET /games/:id/review`
 
-Calcule (ou récupère depuis le cache) la revue de partie.
+Compute (or fetch the cached) game review.
 
-Réponse `200` :
+Response `200`:
 
 ```json
 {
@@ -597,40 +597,40 @@ Réponse `200` :
 }
 ```
 
-Réponse `409` si la partie n'est pas encore analysée.
+Response `409` if the game has not been analyzed yet.
 
 ---
 
-## Fonctionnalités
+## Features
 
-| Fonctionnalité | Statut |
+| Feature | Status |
 |---|---|
-| Import PGN (coller + upload) | ✅ |
-| Aperçu live (joueurs, Elo, ECO, coups) | ✅ |
-| Détection d'ouverture (ECO + nom) | ✅ |
-| Échiquier interactif (chessground) | ✅ |
-| Navigation (boutons + clavier + clic sur un coup) | ✅ |
-| Liste de coups colorée par classification | ✅ |
-| Analyse Stockfish par position (profondeur configurable) | ✅ |
-| Analyse en arrière-plan avec barre de progression | ✅ |
-| Classification des coups (10 catégories) | ✅ |
-| Précision par joueur | ✅ |
-| Graphique d'évaluation (Recharts) | ✅ |
-| Rapport personnalisé (forces, faiblesses, moments clés) | ✅ |
-| Badge de classification sur l'échiquier | ✅ |
-| Flèches meilleur coup + coup joué | ✅ |
-| Historique des parties (sans auth) | ⏳ prévu |
-| Auth (JWT) + parties par utilisateur | ⏳ prévu |
-| PlayerStatistics (agrégats) | ⏳ prévu |
-| BullMQ (file Redis) | ⏳ prévu |
-| Explication textuelle par coup (moteur + tactique) | ⏳ prévu |
-| Exploration MultiPV | ⏳ prévu |
+| Import PGN (paste + upload) | ✅ |
+| Live preview (players, Elo, ECO, moves) | ✅ |
+| Opening detection (ECO + name) | ✅ |
+| Interactive chessboard (chessground) | ✅ |
+| Navigation (buttons + keyboard + click on move) | ✅ |
+| Move list color-coded by classification | ✅ |
+| Stockfish analysis per position (configurable depth) | ✅ |
+| Background analysis with progress bar | ✅ |
+| Move classification (10 categories) | ✅ |
+| Accuracy per player | ✅ |
+| Eval graph (Recharts) | ✅ |
+| Personalized report (strengths, weaknesses, key moments) | ✅ |
+| Classification badge on board | ✅ |
+| Best move + played move arrows on board | ✅ |
+| Game history list (no auth) | ⏳ planned |
+| Auth (JWT) + user-specific games | ⏳ planned |
+| PlayerStatistics (aggregates) | ⏳ planned |
+| BullMQ (Redis queue) | ⏳ planned |
+| Explanation text per move (engine + tactics) | ⏳ planned |
+| MultiPV exploration | ⏳ planned |
 
 ---
 
-## Système de classification
+## Classification System
 
-Seuils (dans `MoveClassificationService.ts`) :
+Thresholds (in `MoveClassificationService.ts`):
 
 ```ts
 export const THRESHOLDS = {
@@ -642,7 +642,7 @@ export const THRESHOLDS = {
 };
 ```
 
-Logique :
+Logic:
 
 ```ts
 function classifyMove(m, playedUci) {
@@ -655,48 +655,48 @@ function classifyMove(m, playedUci) {
 }
 ```
 
-Les catégories `brilliant`, `great`, `book` et `missed_win` sont définies dans l'enum mais pas encore produites (prévues).
+The categories `brilliant`, `great`, `book` and `missed_win` are defined in the enum but not yet produced (planned).
 
 ---
 
-## Formule de précision
+## Accuracy Formula
 
-Basée sur Lichess :
+Based on Lichess:
 
 ```ts
-// Probabilité de gain à partir des centipions (point de vue des blancs)
+// Win probability from centipawns (white perspective)
 winProb(cp) = 1 / (1 + exp(-0.00368208 * cp))
 
-// Précision d'un coup à partir du cpLoss
+// Accuracy for a single move from cpLoss
 moveAccuracy(cpLoss) = 103.1668 * exp(-0.04354 * cpLoss) - 3.1669
 ```
 
-Précision d'un joueur = moyenne de `moveAccuracy(cpLoss)` sur ses coups.
+Player accuracy = average of `moveAccuracy(cpLoss)` over their moves.
 
-Phases :
+Phases:
 
-- Ouverture : ply 1 → 20
-- Milieu de jeu : ply 21 → 60
-- Finale : ply 61+
+- Opening: ply 1 → 20
+- Middlegame: ply 21 → 60
+- Endgame: ply 61+
 
-Chaque phase calcule la précision des blancs et des noirs séparément.
+Each phase computes White and Black accuracy independently.
 
 ---
 
-## Développement
+## Development
 
-### Test de Stockfish
+### Stockfish test
 
 ```powershell
 cd backend
 npx tsx src\scripts\testEngine.ts
 ```
 
-Sortie attendue :
+Expected output:
 
 ```text
-Position initiale: { cp: 32, mateIn: null, bestMove: 'e2e4', pv: [...], depth: 12 }
-Après 1. e4: { cp: -31, mateIn: null, bestMove: 'c7c5', pv: [...], depth: 12 }
+Initial position: { cp: 32, mateIn: null, bestMove: 'e2e4', pv: [...], depth: 12 }
+After 1. e4: { cp: -31, mateIn: null, bestMove: 'c7c5', pv: [...], depth: 12 }
 ```
 
 ### Prisma Studio
@@ -707,7 +707,7 @@ npx prisma studio
 # → http://localhost:5555
 ```
 
-### Vérification TypeScript
+### TypeScript check
 
 ```powershell
 cd backend; npx tsc --noEmit
@@ -716,24 +716,24 @@ cd ../frontend; npx tsc --noEmit
 
 ---
 
-## Dépannage
+## Troubleshooting
 
-| Problème | Solution |
+| Problem | Solution |
 |---|---|
-| `Cannot find module 'chessground'` | `npm install chessground` dans `frontend/` |
-| Échiquier invisible | Ajouter `w-[min(560px,80vw)] shrink-0` au conteneur de l'échiquier (correctif du flex collapse) |
-| `spawn ./bin/stockfish.exe ENOENT` | Binaire Stockfish manquant → le placer dans `backend/bin/stockfish.exe` |
+| `Cannot find module 'chessground'` | Run `npm install chessground` in `frontend/` |
+| Board invisible | Add `w-[min(560px,80vw)] shrink-0` to the board container (flex collapse fix) |
+| `spawn ./bin/stockfish.exe ENOENT` | Stockfish binary missing → place it at `backend/bin/stockfish.exe` |
 | `Can't reach database server` | `Start-Service postgresql-x64-16` |
-| `password authentication failed` | Vérifier `DATABASE_URL` dans `backend/.env` |
-| `Environment variable not found: DATABASE_URL` | `.env` non chargé → vérifier qu'il est dans `backend/.env` |
-| `P1012 datasource url no longer supported` | Prisma 7 : déplacer l'URL dans `prisma.config.ts` (`datasource.url: env('DATABASE_URL')`) |
-| `TS5102 Option 'baseUrl' has been removed` | TypeScript 7 : supprimer `baseUrl`, garder uniquement `paths: { "@/*": ["./src/*"] }` |
-| `PrismaClientInitializationError` | Prisma 7 exige un adapter : `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })` |
-| Analyse bloquée à 0 % | Vérifier les logs backend, le binaire Stockfish et `GET /api/games/:id/analysis` |
-| `409 Game is not analyzed yet` | Cliquer d'abord sur Analyze, puis appeler `GET /review` |
+| `password authentication failed` | Check `DATABASE_URL` in `backend/.env` |
+| `Environment variable not found: DATABASE_URL` | `.env` not loaded → check the file is at `backend/.env` |
+| `P1012 datasource url no longer supported` | Prisma 7: move the URL to `prisma.config.ts` (`datasource.url: env('DATABASE_URL')`) |
+| `TS5102 Option 'baseUrl' has been removed` | TypeScript 7: remove `baseUrl`, keep only `paths: { "@/*": ["./src/*"] }` |
+| `PrismaClientInitializationError` | Prisma 7 requires an adapter: `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })` |
+| Analysis stuck at 0% | Check backend logs, the Stockfish binary, and `GET /api/games/:id/analysis` |
+| `409 Game is not analyzed yet` | Click the Analyze button first, then call `GET /review` |
 
 ---
 
-## Licence
+## License
 
 MIT
