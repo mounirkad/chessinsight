@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+build/
+**/dist/
+**/build/
+
+# Environment
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+**/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Stockfish binaries (large, ~100MB)
+backend/bin/*.exe
+backend/bin/stockfish
+backend/bin/stockfish-*
+
+# Prisma generated
+**/node_modules/.prisma/
+**/node_modules/@prisma/
+
+# Vite
+**/.vite/
+**/node_modules/.tmp/
+
+# Uploads / temp
+uploads/
+tmp/

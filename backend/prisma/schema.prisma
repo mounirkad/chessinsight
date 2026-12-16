@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  games      ChessGame[]
+  statistics PlayerStatistics?
+
+  @@map("users")
+}
+
+model ChessGame {
+  id     Int   @id @default(autoincrement())
+  userId Int?  @map("user_id")
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  pgn String @db.Text
+
+  event    String?
+  site     String?
+  playedOn DateTime? @map("played_on") @db.Date
+  round    String?   @db.VarChar(16)
+
+  whitePlayer String @map("white_player")
+  blackPlayer String @map("black_player")
+  whiteElo    Int?   @map("white_elo")
+  blackElo    Int?   @map("black_elo")
+
+  result      String  @db.VarChar(7)
+  eco         String? @db.VarChar(3)
+  openingName String? @map("opening_name")
+  timeControl String? @map("time_control") @db.VarChar(32)
+
+  plyCount        Int     @default(0) @map("ply_count")
+  totalMoves      Int     @default(0) @map("total_moves")
+  durationSeconds Int?    @map("duration_seconds")
+  initialFen      String? @map("initial_fen")
+
+  source    String  @default("paste") @db.VarChar(16)
+  sourceUrl String? @map("source_url")
+
+  analysisStatus   String    @default("pending") @map("analysis_status") @db.VarChar(16)
+  analysisDepth    Int?      @map("analysis_depth")
+  analysisMultipv  Int?      @map("analysis_multipv")
+  analysisProgress Int       @default(0) @map("analysis_progress")
+  analysisError    String?   @map("analysis_error")
+  analyzedAt       DateTime? @map("analyzed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  moves    ChessMove[]
+  analyses MoveAnalysis[]
+  review   GameReview?
+
+  @@index([userId, createdAt])
+  @@index([analysisStatus])
+  @@map("chess_games")
+}
+
+model ChessMove {
+  id          Int       @id @default(autoincrement())
+  chessGameId Int       @map("chess_game_id")
+  game        ChessGame @relation(fields: [chessGameId], references: [id], onDelete: Cascade)
+
+  ply        Int
+  moveNumber Int    @map("move_number")
+  color      String @db.VarChar(1)
+
+  san String @db.VarChar(12)
+  uci String @db.VarChar(6)
+
+  fenBefore String @map("fen_before") @db.VarChar(100)
+  fenAfter  String @map("fen_after")  @db.VarChar(100)
+
+  isCapture   Boolean @default(false) @map("is_capture")
+  isCheck     Boolean @default(false) @map("is_check")
+  isCheckmate Boolean @default(false) @map("is_checkmate")
+  isCastling  Boolean @default(false) @map("is_castling")
+  isPromotion Boolean @default(false) @map("is_promotion")
+  isEnPassant Boolean @default(false) @map("is_en_passant")
+
+  clockMs Int? @map("clock_ms")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  analysis MoveAnalysis?
+
+  @@unique([chessGameId, ply])
+  @@map("chess_moves")
+}
+
+model MoveAnalysis {
+  id          Int       @id @default(autoincrement())
+  chessGameId Int       @map("chess_game_id")
+  game        ChessGame @relation(fields: [chessGameId], references: [id], onDelete: Cascade)
+
+  chessMoveId Int       @unique @map("chess_move_id")
+  move        ChessMove @relation(fields: [chessMoveId], references: [id], onDelete: Cascade)
+
+  depth   Int @default(20)
+  multipv Int @default(1)
+
+  evalBeforeCp Int? @map("eval_before_cp")
+  evalAfterCp  Int? @map("eval_after_cp")
+  cpLoss       Int? @map("cp_loss")
+
+  winProbBefore Float? @map("win_prob_before")
+  winProbAfter  Float? @map("win_prob_after")
+
+  bestMoveUci String? @map("best_move_uci") @db.VarChar(6)
+  bestMoveSan String? @map("best_move_san") @db.VarChar(12)
+  bestLine    Json?   @map("best_line")
+
+  classification  String? @db.VarChar(16)
+  tacticalContext Json?   @map("tactical_context")
+  explanation     String? @db.Text
+  continuation    Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([chessGameId, classification])
+  @@map("move_analyses")
+}
+
+model GameReview {
+  id          Int       @id @default(autoincrement())
+  chessGameId Int       @unique @map("chess_game_id")
+  game        ChessGame @relation(fields: [chessGameId], references: [id], onDelete: Cascade)
+
+  whiteAccuracy Float @map("white_accuracy")
+  blackAccuracy Float @map("black_accuracy")
+
+  classificationCounts Json @map("classification_counts")
+  phasePerformance     Json @map("phase_performance")
+  report               Json
+
+  engineDepth Int @map("engine_depth")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("game_reviews")
+}
+
+model PlayerStatistics {
+  id     Int  @id @default(autoincrement())
+  userId Int  @unique @map("user_id")
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  gamesAnalyzed      Int    @default(0) @map("games_analyzed")
+  averageAccuracy    Float? @map("average_accuracy")
+  classificationTotals Json? @map("classification_totals")
+  recurringMistakes  Json?  @map("recurring_mistakes")
+  accuracyHistory    Json?  @map("accuracy_history")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("player_statistics")
+}
